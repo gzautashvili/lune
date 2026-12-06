@@ -1,4 +1,5 @@
-import { Component, ElementRef, computed, inject, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { CdkScrollable } from '@angular/cdk/scrolling';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   IsActiveMatchOptions,
@@ -10,7 +11,8 @@ import {
 } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
-  lucideArmchair,
+  lucideChevronDown,
+  lucideChevronUp,
   lucideClipboardList,
   lucideLayoutGrid,
   lucideLock,
@@ -25,6 +27,7 @@ import {
 import { HlmAvatarImports } from '@spartan-ng/helm/avatar';
 import { HlmBadge } from '@spartan-ng/helm/badge';
 import { HlmDialogImports } from '@spartan-ng/helm/dialog';
+import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
 import { AuthService } from '@core/auth/auth.service';
 import { initials } from '@shared/initials';
 import { filter } from 'rxjs';
@@ -34,12 +37,18 @@ interface NavLink {
   path: string;
   label: string;
   icon: string;
+}
+
+interface NavSection {
+  label: string;
+  links: NavLink[];
   managerOnly?: boolean;
 }
 
 @Component({
   selector: 'app-staff-layout',
   imports: [
+    CdkScrollable,
     RouterOutlet,
     RouterLink,
     RouterLinkActive,
@@ -47,11 +56,13 @@ interface NavLink {
     HlmAvatarImports,
     HlmBadge,
     HlmDialogImports,
+    HlmDropdownMenuImports,
     ChangePasswordForm,
   ],
   providers: [
     provideIcons({
-      lucideArmchair,
+      lucideChevronDown,
+      lucideChevronUp,
       lucideClipboardList,
       lucideLayoutGrid,
       lucideLock,
@@ -70,23 +81,24 @@ export class StaffLayout {
   protected readonly auth = inject(AuthService);
   private readonly main = viewChild.required<ElementRef<HTMLElement>>('main');
 
-  private readonly allLinks: NavLink[] = [
-    { path: '/staff', label: 'Day sheet', icon: 'lucideClipboardList' },
-    { path: '/staff/walk-in', label: 'Walk-in', icon: 'lucideUserPlus' },
-    { path: '/staff/tables', label: 'Tables', icon: 'lucideLayoutGrid' },
-    { path: '/staff/manager/menu', label: 'Menu', icon: 'lucideUtensils', managerOnly: true },
+  private readonly allSections: NavSection[] = [
     {
-      path: '/staff/manager/settings',
-      label: 'Settings',
-      icon: 'lucideSettings2',
-      managerOnly: true,
+      label: 'Service',
+      links: [
+        { path: '/staff', label: 'Day sheet', icon: 'lucideClipboardList' },
+        { path: '/staff/walk-in', label: 'Walk-in', icon: 'lucideUserPlus' },
+        { path: '/staff/tables', label: 'Tables', icon: 'lucideLayoutGrid' },
+      ],
     },
-    { path: '/staff/manager/staff', label: 'Staff', icon: 'lucideUsers', managerOnly: true },
     {
-      path: '/staff/manager/reviews',
-      label: 'Reviews',
-      icon: 'lucideMessageSquare',
+      label: 'Manage',
       managerOnly: true,
+      links: [
+        { path: '/staff/manager/menu', label: 'Menu', icon: 'lucideUtensils' },
+        { path: '/staff/manager/staff', label: 'Staff', icon: 'lucideUsers' },
+        { path: '/staff/manager/reviews', label: 'Reviews', icon: 'lucideMessageSquare' },
+        { path: '/staff/manager/settings', label: 'Settings', icon: 'lucideSettings2' },
+      ],
     },
   ];
 
@@ -100,16 +112,22 @@ export class StaffLayout {
 
   protected readonly initials = computed(() => initials(this.auth.user()?.name ?? ''));
 
-  protected readonly links = computed(() => {
+  protected readonly sections = computed(() => {
     const manager = this.auth.isManager();
-    return this.allLinks
-      .filter((link) => !link.managerOnly || manager)
-      .map((link) =>
-        manager && link.path === '/staff/tables'
-          ? { ...link, path: '/staff/manager/tables' }
-          : link,
-      );
+    return this.allSections
+      .filter((section) => !section.managerOnly || manager)
+      .map((section) => ({
+        ...section,
+        links: section.links.map((link) =>
+          manager && link.path === '/staff/tables'
+            ? { ...link, path: '/staff/manager/tables' }
+            : link,
+        ),
+      }));
   });
+
+  protected readonly menuOpen = signal(false);
+  protected readonly passwordOpen = signal(false);
 
   constructor() {
     inject(Router)

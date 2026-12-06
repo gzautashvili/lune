@@ -13,54 +13,99 @@
       <span hlmBadge variant="secondary">{{ auth.user()?.role }}</span>
     </div>
 
-    <nav class="flex flex-col gap-1" aria-label="Staff">
-      @for (link of links(); track link.path) {
-        <a
-          [routerLink]="link.path"
-          routerLinkActive="bg-accent font-medium text-foreground"
-          ariaCurrentWhenActive="page"
-          [routerLinkActiveOptions]="link.path === '/staff' ? exactPath : subPath"
-          class="staff-nav-item text-muted-foreground"
+    <nav class="flex flex-col" aria-label="Staff">
+      @for (section of sections(); track section.label; let first = $first) {
+        @let showHeading = sections().length > 1;
+        @if (showHeading && !first) {
+          <div class="px-3 pt-3 pb-4" aria-hidden="true">
+            <div class="h-px bg-border"></div>
+          </div>
+        }
+        @if (showHeading) {
+          <h2
+            [id]="'nav-' + section.label"
+            class="px-3 pb-2 font-sans text-xs leading-4 font-semibold tracking-[0.1em] text-muted-foreground uppercase"
+          >
+            {{ section.label }}
+          </h2>
+        }
+        <ul
+          class="flex flex-col gap-1"
+          [attr.aria-labelledby]="showHeading ? 'nav-' + section.label : null"
         >
-          <ng-icon [name]="link.icon" aria-hidden="true" />
-          {{ link.label }}
-        </a>
+          @for (link of section.links; track link.path) {
+            <li>
+              <a
+                [routerLink]="link.path"
+                routerLinkActive="bg-accent font-medium text-foreground"
+                ariaCurrentWhenActive="page"
+                [routerLinkActiveOptions]="link.path === '/staff' ? exactPath : subPath"
+                class="staff-nav-item text-muted-foreground"
+              >
+                <ng-icon [name]="link.icon" aria-hidden="true" />
+                {{ link.label }}
+              </a>
+            </li>
+          }
+        </ul>
       }
     </nav>
 
     <div class="flex-1"></div>
 
-    <div class="flex items-center gap-3 p-3">
+    <button
+      type="button"
+      class="flex w-full items-center gap-3 rounded-md p-3 text-left outline-none hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-accent"
+      [hlmDropdownMenuTrigger]="accountMenu"
+      side="top"
+      align="start"
+      (hlmDropdownMenuOpened)="menuOpen.set(true)"
+      (hlmDropdownMenuClosed)="menuOpen.set(false)"
+    >
       <hlm-avatar size="lg">
         <span hlmAvatarFallback class="bg-muted text-sm font-medium text-primary">
           {{ initials() }}
         </span>
       </hlm-avatar>
-      <div class="min-w-0">
-        <p class="truncate text-sm font-medium">{{ auth.user()?.name }}</p>
-        <p class="truncate text-xs leading-4 text-muted-foreground">{{ auth.user()?.email }}</p>
-      </div>
-    </div>
-    <hlm-dialog>
-      <button hlmDialogTrigger type="button" class="staff-nav-item w-full text-muted-foreground">
-        <ng-icon name="lucideLock" aria-hidden="true" />
-        Change password
-      </button>
-      <hlm-dialog-content
-        *hlmDialogPortal="let ctx"
-        class="block bg-card shadow-lg ring-border sm:max-w-[27.5rem]"
-        [showCloseButton]="false"
-      >
-        <app-change-password-form (done)="ctx.close()" />
-      </hlm-dialog-content>
-    </hlm-dialog>
-    <button type="button" class="staff-nav-item text-muted-foreground" (click)="auth.logout()">
-      <ng-icon name="lucideLogOut" aria-hidden="true" />
-      Log out
+      <span class="min-w-0 flex-1">
+        <span class="block truncate text-sm font-medium">{{ auth.user()?.name }}</span>
+        <span class="block truncate text-xs leading-4 text-muted-foreground">
+          {{ auth.user()?.email }}
+        </span>
+      </span>
+      <ng-icon
+        [name]="menuOpen() ? 'lucideChevronDown' : 'lucideChevronUp'"
+        class="shrink-0 text-muted-foreground"
+        aria-hidden="true"
+      />
     </button>
   </aside>
 
-  <main #main class="min-w-0 flex-1 overflow-y-auto px-6 py-8 lg:px-10">
+  <main #main cdkScrollable class="min-w-0 flex-1 overflow-y-auto px-6 py-8 lg:px-10">
     <router-outlet />
   </main>
 </div>
+
+<ng-template #accountMenu>
+  <hlm-dropdown-menu class="w-56" sideOffset="2">
+    <button hlmDropdownMenuItem type="button" (triggered)="passwordOpen.set(true)">
+      <ng-icon name="lucideLock" aria-hidden="true" />
+      Change password
+    </button>
+    <hlm-dropdown-menu-separator />
+    <button hlmDropdownMenuItem type="button" (triggered)="auth.logout()">
+      <ng-icon name="lucideLogOut" aria-hidden="true" />
+      Log out
+    </button>
+  </hlm-dropdown-menu>
+</ng-template>
+
+<hlm-dialog [state]="passwordOpen() ? 'open' : 'closed'" (closed)="passwordOpen.set(false)">
+  <hlm-dialog-content
+    *hlmDialogPortal="let ctx"
+    class="block bg-card shadow-lg ring-border sm:max-w-[27.5rem]"
+    [showCloseButton]="false"
+  >
+    <app-change-password-form (done)="ctx.close()" />
+  </hlm-dialog-content>
+</hlm-dialog>
