@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using LUNE_API.Infrastructure.Email;
 using LUNE_API.Domain.Entities;
+using LUNE_API.Domain.Time;
 using System.Globalization;
 using LUNE_API.Persistence;
 
@@ -32,14 +33,17 @@ public sealed class BookingEmailService(DataContext db, EmailSender sender, Emai
         var settings = await db.Settings.AsNoTracking().SingleAsync(ct);
         var tableNumber = await db.Tables.Where(t => t.Id == booking.TableId).Select(t => t.Number).SingleAsync(ct);
 
+        var startsAt = TimeZoneHelper.ToLocal(booking.StartsAt, settings.TimeZoneId);
+        var endsAt = TimeZoneHelper.ToLocal(booking.EndsAt, settings.TimeZoneId);
+
         var values = new Dictionary<string, string>
         {
             ["Subject"] = subject,
             ["Intro"] = intro ?? string.Empty,
             ["GuestName"] = booking.GuestName,
             ["Code"] = booking.Code,
-            ["Date"] = booking.StartsAt.UtcDateTime.ToString("dddd, d MMMM yyyy", CultureInfo.InvariantCulture),
-            ["Time"] = $"{booking.StartsAt.UtcDateTime:HH:mm} – {booking.EndsAt.UtcDateTime:HH:mm} UTC",
+            ["Date"] = startsAt.ToString("dddd, d MMMM yyyy", CultureInfo.InvariantCulture),
+            ["Time"] = $"{startsAt:HH:mm} – {endsAt:HH:mm}",
             ["Guests"] = booking.Guests == 1 ? "1 guest" : $"{booking.Guests} guests",
             ["Table"] = $"Table {tableNumber}",
             ["BookingUrl"] = $"{_webUrl}/my-booking?code={booking.Code}",

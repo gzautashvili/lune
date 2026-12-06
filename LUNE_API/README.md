@@ -59,7 +59,7 @@ If sending fails, the request still succeeds and a warning is written to the con
 
 ## Features
 
-All times are UTC: opening hours, "today", requests and responses, for example `2026-12-05T20:00:00Z`. Booking rule values come from the restaurant settings in the database.
+Requests, responses and the database use UTC, for example `2026-12-05T20:00:00Z`. The restaurant's time zone (`TimeZoneId` in the settings, an IANA id such as `Asia/Tbilisi`) gives the meaning of opening hours and days: 12:00 opening means 12:00 in Tbilisi, and "today", the day sheet and the times in emails and messages are in that zone. The conversions are in `Domain/Time/TimeZoneHelper`. Booking rule values come from the restaurant settings in the database.
 
 ### Auth (staff): `/api/auth`
 Login returns a JWT. Also `GET me` and `change-password` (current + new).
@@ -68,7 +68,7 @@ Login returns a JWT. Also `GET me` and `change-password` (current + new).
 List staff and create a host account with a password. No deactivation or delete.
 
 ### Restaurant: `/api/restaurant`, `/api/manager/settings`
-- **Settings** (one row in the database): name, address, phone, email, opening hours (the same every day) and the booking policy — booking duration, time step, how far ahead (minimum minutes, maximum days), maximum party size and the change/cancel deadline. `GET /api/restaurant` is public so the website can show "up to 10 guests", "2 hours", "change up to 24 h before". The manager changes them with `PUT /api/manager/settings` without a deploy. New values apply to new bookings and changes only; existing bookings keep what they were confirmed with.
+- **Settings** (one row in the database): name, address, phone, email, time zone, opening hours (the same every day, in that time zone) and the booking policy — booking duration, time step, how far ahead (minimum minutes, maximum days), maximum party size and the change/cancel deadline. `GET /api/restaurant` is public so the website can show "up to 10 guests", "2 hours", "change up to 24 h before". The manager changes them with `PUT /api/manager/settings` without a deploy. New values apply to new bookings and changes only; existing bookings keep what they were confirmed with.
 - The guest-facing house rules (children welcome, small dogs welcome, allergies in the note) are not in the API. They are in the restaurant's rules document, which the AI module uses as its source.
 
 ### Menu: `/api/products`, `/api/categories`, `/api/allergens`
@@ -80,7 +80,7 @@ List staff and create a host account with a password. No deactivation or delete.
 - **No double booking:** before saving, the service checks that no active booking on the table overlaps the time; a taken table returns 409. (There is no database constraint, so two guests booking the same table in the very same moment is not handled; fine for a teaching project with a few users.)
 - Guests book with name, phone, email, an optional occasion (Birthday, Anniversary, Business) and a note ("high chair", "nut allergy"), and get `{ id, code }`. With the code (`/api/bookings/code/{code}`) they see the booking and change (time, guests, table) or cancel it up to 24 hours before. A change checks all rules again for the chosen table.
 - Hosts get the day sheet and seat **walk-ins** (the host picks the table; created as Seated). A guest who calls is booked through the same online endpoint. Staff can change or cancel any booking before it starts.
-- Status flow: `Confirmed → Seated → Completed`, `Confirmed → NoShow`, `Confirmed → Cancelled`. Walk-ins start as `Seated`. Source: `Online` or `WalkIn`.
+- Status flow: `Confirmed → Seated → Completed`, `Confirmed → NoShow`, `Confirmed → Cancelled`. Guests can be seated from 30 minutes before their booking until it ends. Walk-ins start as `Seated`. Source: `Online` or `WalkIn`.
 - Tables: hosts and the manager see the list (hosts pick a table for walk-ins); only the manager adds, edits (number, seats, floor plan position) and deactivates them (for example for repairs). No delete; a table with upcoming bookings (or guests seated there now) can't be deactivated or made smaller than them.
 - Rate limits per minute (per user when logged in, otherwise per IP): 120 reads, 30 writes, and 10 for login, password change, booking and the booking-code and review endpoints. Over the limit the API returns 429 with `Retry-After`.
 

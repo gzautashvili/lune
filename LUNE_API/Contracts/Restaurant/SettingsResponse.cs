@@ -5,6 +5,7 @@ public sealed record SettingsResponse(
     string Address,
     string Phone,
     string Email,
+    string TimeZoneId,
     TimeOnly OpensAt,
     TimeOnly ClosesAt,
     int BookingDurationMinutes,
@@ -13,5 +14,6 @@ public sealed record SettingsResponse(
     int MaxDaysAhead,
     int MaxGuests,
     int ChangeDeadlineHours,
-    int ReviewWindowDays
+    int ReviewWindowDays,
+    int EarlySeatMinutes
 );

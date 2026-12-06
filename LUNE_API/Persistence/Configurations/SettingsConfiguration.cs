@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using LUNE_API.Domain.Entities;
+using LUNE_API.Domain.Time;
 
 namespace LUNE_API.Persistence.Configurations;
 
@@ -14,5 +15,6 @@ public sealed class SettingsConfiguration : IEntityTypeConfiguration<Settings>
         builder.Property(s => s.Address).HasMaxLength(300).IsRequired();
         builder.Property(s => s.Phone).HasMaxLength(20).IsRequired();
         builder.Property(s => s.Email).HasMaxLength(256).IsRequired();
+        builder.Property(s => s.TimeZoneId).HasMaxLength(64).IsRequired().HasDefaultValue(TimeZoneHelper.DefaultTimeZoneId);
     }
 }

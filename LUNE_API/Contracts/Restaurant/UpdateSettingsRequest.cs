@@ -5,6 +5,7 @@ public sealed record UpdateSettingsRequest(
     string Address,
     string Phone,
     string Email,
+    string TimeZoneId,
     TimeOnly OpensAt,
     TimeOnly ClosesAt,
     int BookingDurationMinutes,

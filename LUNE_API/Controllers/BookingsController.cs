@@ -119,7 +119,7 @@ public sealed class BookingsController(BookingService bookingService) : Controll
     [Tags("Bookings: staff")]
     [Authorize(Policy = AuthExtensions.StaffPolicy)]
     [EndpointSummary("Get the day sheet: all bookings of one day")]
-    [EndpointDescription("Returns every booking that starts on the day (UTC), all statuses, ordered by time and table, with occasions and notes. Without date it returns today.")]
+    [EndpointDescription("Returns every booking that starts on the day (in the restaurant's time zone), all statuses, ordered by time and table, with occasions and notes. Without date it returns today.")]
     [ProducesResponseType<List<BookingResponse>>(StatusCodes.Status200OK)]
     public async Task<ActionResult> GetForDate([FromQuery] DateOnly? date, CancellationToken ct)
     {
@@ -201,7 +201,7 @@ public sealed class BookingsController(BookingService bookingService) : Controll
     [Tags("Bookings: staff")]
     [Authorize(Policy = AuthExtensions.StaffPolicy)]
     [EndpointSummary("Mark guests as arrived and seated")]
-    [EndpointDescription("Confirmed → Seated. Only on the day of the booking and before it ends. 404 not found, 409 wrong status or wrong day.")]
+    [EndpointDescription("Confirmed → Seated. From 30 minutes before the booking starts until it ends. 404 not found, 409 wrong status, too early or already over.")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]

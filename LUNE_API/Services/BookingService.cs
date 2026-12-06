@@ -6,6 +6,7 @@ using LUNE_API.Domain.Results;
 using LUNE_API.Domain.Enums;
 using System.Globalization;
 using LUNE_API.Persistence;
+using LUNE_API.Domain.Time;
 
 namespace LUNE_API.Services;
 
@@ -121,7 +122,7 @@ public sealed class BookingService(DataContext db, BookingEmailService emails)
         if (!created.IsSuccess) return created.Error!;
 
         var booking = created.Value!;
-        var check = await CheckTableFreeAsync(booking, table, ct);
+        var check = await CheckTableFreeAsync(booking, table, settings, ct);
 
         if (!check.IsSuccess) return check.Error!;
 
@@ -147,7 +148,7 @@ public sealed class BookingService(DataContext db, BookingEmailService emails)
         if (!created.IsSuccess) return created.Error!;
 
         var booking = created.Value!;
-        var check = await CheckTableFreeAsync(booking, table, ct);
+        var check = await CheckTableFreeAsync(booking, table, settings, ct);
 
         if (!check.IsSuccess) return check.Error!;
 
@@ -217,10 +218,11 @@ public sealed class BookingService(DataContext db, BookingEmailService emails)
 
     public async Task<Result<List<BookingResponse>>> GetForDateAsync(DateOnly? date, CancellationToken ct)
     {
-        var day = date ?? DateOnly.FromDateTime(DateTimeOffset.UtcNow.UtcDateTime);
+        var settings = await GetSettingsAsync(ct);
+        var day = date ?? TimeZoneHelper.ToLocalDate(DateTimeOffset.UtcNow, settings.TimeZoneId);
 
-        var dayStart = new DateTimeOffset(day.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-        var dayEnd = dayStart.AddDays(1);
+        var dayStart = TimeZoneHelper.ToUtc(day, TimeOnly.MinValue, settings.TimeZoneId);
+        var dayEnd = TimeZoneHelper.ToUtc(day.AddDays(1), TimeOnly.MinValue, settings.TimeZoneId);
 
         return await db.Bookings
             .Where(b => b.StartsAt >= dayStart && b.StartsAt < dayEnd)
@@ -282,7 +284,7 @@ public sealed class BookingService(DataContext db, BookingEmailService emails)
 
         if (!result.IsSuccess) return result;
 
-        var check = await CheckTableFreeAsync(booking, table, ct);
+        var check = await CheckTableFreeAsync(booking, table, settings, ct);
 
         if (!check.IsSuccess) return check.Error!;
 
@@ -308,7 +310,7 @@ public sealed class BookingService(DataContext db, BookingEmailService emails)
     private async Task<Settings> GetSettingsAsync(CancellationToken ct)
         => await db.Settings.AsNoTracking().SingleAsync(ct);
 
-    private async Task<Result> CheckTableFreeAsync(Booking booking, Table table, CancellationToken ct)
+    private async Task<Result> CheckTableFreeAsync(Booking booking, Table table, Settings settings, CancellationToken ct)
     {
         var taken = await db.Bookings
             .Where(b => b.TableId == table.Id && b.Id != booking.Id)
@@ -319,7 +321,10 @@ public sealed class BookingService(DataContext db, BookingEmailService emails)
 
         if (taken is null) return Result.Success();
 
-        return Error.Conflict(string.Create(CultureInfo.InvariantCulture, $"Table {table.Number} is taken from {taken.StartsAt:HH:mm} to {taken.EndsAt:HH:mm}. Please choose another table or time."));
+        var from = TimeZoneHelper.ToLocal(taken.StartsAt, settings.TimeZoneId);
+        var to = TimeZoneHelper.ToLocal(taken.EndsAt, settings.TimeZoneId);
+
+        return Error.Conflict(string.Create(CultureInfo.InvariantCulture, $"Table {table.Number} is taken from {from:HH:mm} to {to:HH:mm}. Please choose another table or time."));
     }
 
     private async Task<string> GenerateCodeAsync(CancellationToken ct)

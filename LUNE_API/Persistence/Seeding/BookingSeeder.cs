@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using LUNE_API.Domain.Entities;
 using LUNE_API.Domain.Enums;
 using LUNE_API.Domain.Results;
+using LUNE_API.Domain.Time;
 
 namespace LUNE_API.Persistence.Seeding;
 
@@ -14,12 +15,12 @@ public static class BookingSeeder
         var settings = await context.Settings.AsNoTracking().SingleAsync(cancellationToken);
         var tables = await context.Tables.AsNoTracking().ToDictionaryAsync(t => t.Number, cancellationToken);
         var now = DateTimeOffset.UtcNow;
-        var today = DateOnly.FromDateTime(now.UtcDateTime);
+        var today = TimeZoneHelper.ToLocalDate(now, settings.TimeZoneId);
 
         foreach (var item in Bookings)
         {
             var table = tables[item.TableNumber];
-            var startsAt = new DateTimeOffset(today.AddDays(item.DayOffset).ToDateTime(TimeOnly.Parse(item.Time)), TimeSpan.Zero);
+            var startsAt = TimeZoneHelper.ToUtc(today.AddDays(item.DayOffset), TimeOnly.Parse(item.Time), settings.TimeZoneId);
             var bookedAt = startsAt.AddDays(-3) < now ? startsAt.AddDays(-3) : now;
 
             var booking = item.Source == BookingSource.WalkIn

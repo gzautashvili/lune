@@ -1,4 +1,5 @@
 using LUNE_API.Contracts.Restaurant;
+using LUNE_API.Domain.Time;
 using FluentValidation;
 
 namespace LUNE_API.Validators.Restaurant;
@@ -16,6 +17,13 @@ public sealed class UpdateSettingsValidator : AbstractValidator<UpdateSettingsRe
             .WithMessage("Phone number must be in international format, for example +995322001122.");
 
         RuleFor(x => x.Email).NotEmpty().EmailAddress().MaximumLength(256);
+
+        RuleFor(x => x.TimeZoneId)
+            .Cascade(CascadeMode.Stop)
+            .NotEmpty()
+            .MaximumLength(64)
+            .Must(id => TimeZoneHelper.IsValid(id.Trim()))
+            .WithMessage("Time zone must be an IANA time zone, for example Asia/Tbilisi.");
 
         RuleFor(x => x.BookingIntervalMinutes)
             .Must(x => x is 15 or 30 or 60)

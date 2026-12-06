@@ -18,7 +18,7 @@ public static class DocumentationExtensions
 
         - **Guest**: no account; picks a time and a table on the floor plan, books it and gets a code (`LN-G5FW`) to see, change, cancel and review the booking.
         - **Host / Manager**: staff. Log in with `POST /api/auth/login`, then click **Authorize** and paste `accessToken`. Endpoints with a lock need it.
-        - **Time**: everything is UTC, including the opening hours. Send times like `2026-12-05T20:00:00Z`.
+        - **Time**: requests and responses are UTC, like `2026-12-05T20:00:00Z`. Opening hours and days ("today", the day sheet) are in the restaurant's time zone (`timeZoneId` in the settings, for example `Asia/Tbilisi`).
         - **Errors**: every error is a `ProblemDetails`; `detail` says what went wrong, and a validation 400 also has `errors` (field → messages).
         """;
 

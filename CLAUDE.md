@@ -40,7 +40,7 @@ Logins (staff only, guests have no accounts): manager `manager@lune.ge` / `Manag
 - **Types are generated.** `LUNE_WEB/src/app/core/api/schema.d.ts` is generated from the API's OpenAPI document (`/openapi/v1.json`) with `npm run api:types` while the API is running. After changing a contract in `LUNE_API/Contracts`, regenerate it. Never edit it by hand.
 - **Errors** are always `ProblemDetails` (`ValidationProblemDetails` with `errors` for 400). The web reads them through `core/http/problem-details.ts`.
 - **Auth.** Only staff log in, with a JWT whose claims are `sub`, `email`, `name` and `role` (`Host` | `Manager`). Guests are identified by their booking code (`LN-` plus 4 characters).
-- **Time.** The API and the database work in UTC, and requests send UTC ISO strings (`2026-12-05T20:00:00Z`). The web shows times in the browser's timezone and converts the opening hours in Settings between local time and UTC. Emails and API error messages still show UTC times.
+- **Time.** The API, the database, requests and responses use UTC (`2026-12-05T20:00:00Z`). The restaurant's time zone is `TimeZoneId` in `Settings` (IANA, default `Asia/Tbilisi`), set by the manager. Opening hours are wall-clock times in that zone, and the API (`Domain/Time/TimeZoneHelper`), emails, error messages and the web (`restaurantDate` pipe, `core/time/time-zone.ts`) all show times in it, never in the browser's zone.
 - **JSON.** Enums are sent as strings (`"Confirmed"`), numbers as numbers.
 - **Prices** are shown with `$`.
 - **Emails** to guests link to the web (`/my-booking?code=`, `/reviews?code=`, `/book`; base URL in the API's `Email:WebUrl`). Keep those routes and the `code` query parameter working.

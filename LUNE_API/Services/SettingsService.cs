@@ -13,6 +13,7 @@ public sealed class SettingsService(DataContext db)
         s.Address,
         s.Phone,
         s.Email,
+        s.TimeZoneId,
         s.OpensAt,
         s.ClosesAt,
         s.BookingDurationMinutes,
@@ -21,7 +22,8 @@ public sealed class SettingsService(DataContext db)
         s.MaxDaysAhead,
         s.MaxGuests,
         s.ChangeDeadlineHours,
-        Booking.ReviewWindowDays
+        Booking.ReviewWindowDays,
+        Booking.EarlySeatMinutes
     )).SingleAsync(ct);
 
     public async Task<Result> UpdateSettingsAsync(UpdateSettingsRequest req, CancellationToken ct)
@@ -29,7 +31,7 @@ public sealed class SettingsService(DataContext db)
         var settings = await db.Settings.SingleAsync(ct);
 
         settings.Update(
-            req.Name.Trim(), req.Address.Trim(), req.Phone.Trim(), req.Email.Trim().ToLowerInvariant(), req.OpensAt, req.ClosesAt,
+            req.Name.Trim(), req.Address.Trim(), req.Phone.Trim(), req.Email.Trim().ToLowerInvariant(), req.TimeZoneId.Trim(), req.OpensAt, req.ClosesAt,
             req.BookingDurationMinutes, req.BookingIntervalMinutes, req.MinMinutesAhead, req.MaxDaysAhead, req.MaxGuests, req.ChangeDeadlineHours
         );
 

@@ -49,6 +49,7 @@ namespace LUNE_API.Persistence.Migrations
                     Address = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: false),
                     Phone = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
                     Email = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
+                    TimeZoneId = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false, defaultValue: "Asia/Tbilisi"),
                     OpensAt = table.Column<TimeOnly>(type: "time without time zone", nullable: false),
                     ClosesAt = table.Column<TimeOnly>(type: "time without time zone", nullable: false),
                     BookingDurationMinutes = table.Column<int>(type: "integer", nullable: false),

@@ -7,6 +7,7 @@ namespace LUNE_API.Domain.Entities;
 public sealed class Booking : Entity
 {
     public const int ReviewWindowDays = 30;
+    public const int EarlySeatMinutes = 30;
 
     private const string CodeAlphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
     private const string CodePrefix = "LN-";
@@ -149,8 +150,8 @@ public sealed class Booking : Entity
         if (Status != BookingStatus.Confirmed)
             return Error.Conflict($"This booking is {Status}, only a confirmed booking can be seated.");
 
-        if (DateOnly.FromDateTime(StartsAt.UtcDateTime) != DateOnly.FromDateTime(now.UtcDateTime))
-            return Error.Conflict("Guests can be seated only on the day of their booking.");
+        if (now < StartsAt.AddMinutes(-EarlySeatMinutes))
+            return Error.Conflict($"Guests can be seated from {EarlySeatMinutes} minutes before their booking.");
 
         if (EndsAt <= now) return Error.Conflict("This booking is already over.");
 

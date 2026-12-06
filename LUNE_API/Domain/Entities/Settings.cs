@@ -1,4 +1,5 @@
 using LUNE_API.Domain.Results;
+using LUNE_API.Domain.Time;
 
 namespace LUNE_API.Domain.Entities;
 
@@ -8,6 +9,7 @@ public sealed class Settings : Entity
     public string Address { get; private set; } = string.Empty;
     public string Phone { get; private set; } = string.Empty;
     public string Email { get; private set; } = string.Empty;
+    public string TimeZoneId { get; private set; } = TimeZoneHelper.DefaultTimeZoneId;
 
     public TimeOnly OpensAt { get; private set; } = new(12, 0);
     public TimeOnly ClosesAt { get; private set; } = new(23, 0);
@@ -31,7 +33,7 @@ public sealed class Settings : Entity
     }
 
     public void Update(
-        string name, string address, string phone, string email, TimeOnly opensAt, TimeOnly closesAt,
+        string name, string address, string phone, string email, string timeZoneId, TimeOnly opensAt, TimeOnly closesAt,
         int bookingDurationMinutes, int bookingIntervalMinutes, int minMinutesAhead, int maxDaysAhead, int maxGuests, int changeDeadlineHours
     )
     {
@@ -39,6 +41,7 @@ public sealed class Settings : Entity
         Phone = phone;
         Email = email;
         Address = address;
+        TimeZoneId = timeZoneId;
 
         OpensAt = opensAt;
         ClosesAt = closesAt;
@@ -55,7 +58,7 @@ public sealed class Settings : Entity
 
     public bool IsOpenAt(DateTimeOffset time)
     {
-        var timeOfDay = TimeOnly.FromDateTime(time.UtcDateTime);
+        var timeOfDay = TimeOnly.FromDateTime(TimeZoneHelper.ToLocal(time, TimeZoneId));
 
         return timeOfDay >= OpensAt && timeOfDay < ClosesAt;
     }
@@ -65,7 +68,7 @@ public sealed class Settings : Entity
         var times = new List<DateTimeOffset>();
 
         for (var time = OpensAt; time <= LastStart; time = time.AddMinutes(BookingIntervalMinutes))
-            times.Add(new DateTimeOffset(date.ToDateTime(time), TimeSpan.Zero));
+            times.Add(TimeZoneHelper.ToUtc(date, time, TimeZoneId));
 
         return times;
     }
@@ -85,7 +88,7 @@ public sealed class Settings : Entity
 
     private Error? DateError(DateOnly date, DateTimeOffset now)
     {
-        var today = DateOnly.FromDateTime(now.UtcDateTime);
+        var today = TimeZoneHelper.ToLocalDate(now, TimeZoneId);
 
         if (date < today) return Error.Validation("This date is in the past.");
 
@@ -94,7 +97,8 @@ public sealed class Settings : Entity
 
     private Error? StartTimeError(DateTimeOffset startsAt, DateTimeOffset now)
     {
-        var time = TimeOnly.FromDateTime(startsAt.UtcDateTime);
+        var local = TimeZoneHelper.ToLocal(startsAt, TimeZoneId);
+        var time = TimeOnly.FromDateTime(local);
 
         if (time.Minute % BookingIntervalMinutes != 0 || time.Second != 0 || time.Millisecond != 0)
             return Error.Validation($"Bookings start every {BookingIntervalMinutes} minutes, for example 19:00 or 19:30.");
@@ -104,7 +108,7 @@ public sealed class Settings : Entity
         if (startsAt < now.AddMinutes(MinMinutesAhead))
             return Error.Validation($"Bookings must be made at least {MinMinutesAhead} minutes in advance.");
 
-        var error = DateError(DateOnly.FromDateTime(startsAt.UtcDateTime), now);
+        var error = DateError(DateOnly.FromDateTime(local), now);
 
         if (error is not null) return error;
 

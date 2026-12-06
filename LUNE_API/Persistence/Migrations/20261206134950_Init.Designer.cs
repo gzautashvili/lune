@@ -12,7 +12,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace LUNE_API.Persistence.Migrations
 {
     [DbContext(typeof(DataContext))]
-    [Migration("20261204232331_Init")]
+    [Migration("20261206134950_Init")]
     partial class Init
     {
         /// <inheritdoc />
@@ -308,6 +308,13 @@ namespace LUNE_API.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<string>("TimeZoneId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasDefaultValue("Asia/Tbilisi");
 
                     b.Property<DateTimeOffset?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
