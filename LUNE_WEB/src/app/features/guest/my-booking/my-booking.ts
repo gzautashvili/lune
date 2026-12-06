@@ -1,4 +1,4 @@
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { FormField, form, submit } from '@angular/forms/signals';
@@ -30,11 +30,12 @@ import { PluralPipe } from '@shared/plural';
 import { StatusBadge } from '@shared/status-badge/status-badge';
 import { firstValueFrom } from 'rxjs';
 import { BookingStatusNote } from './booking-status-note';
+import { RestaurantDatePipe } from '@core/time/restaurant-date';
 
 @Component({
   selector: 'app-my-booking',
   imports: [
-    DatePipe,
+    RestaurantDatePipe,
     NgTemplateOutlet,
     FormField,
     RouterLink,

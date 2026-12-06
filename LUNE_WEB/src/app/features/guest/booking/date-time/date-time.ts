@@ -1,4 +1,4 @@
-import { DatePipe, NgTemplateOutlet, formatDate } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
@@ -12,11 +12,12 @@ import { HlmCard } from '@spartan-ng/helm/card';
 import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { DatePicker } from '@shared/date-picker/date-picker';
 import { PluralPipe, plural } from '@shared/plural';
-import { addDays, dayStart, toUtcIso, localDate } from '@core/time/local-time';
+import { addDays, dayStart, formatInZone, hhmm, toUtcIso, today } from '@core/time/time-zone';
 import { BookingDraft } from '../booking-draft';
 import { BookingBar } from '../booking-bar';
 import { BookingHeader } from '../booking-header';
 import { BookingSummary } from '../booking-summary';
+import { RestaurantDatePipe } from '@core/time/restaurant-date';
 
 const QUICK_DAYS = 7;
 const DINNER_FROM_HOUR = 16;
@@ -29,7 +30,7 @@ interface SlotGroup {
 @Component({
   selector: 'app-date-time',
   imports: [
-    DatePipe,
+    RestaurantDatePipe,
     NgTemplateOutlet,
     NgIcon,
     HlmButton,
@@ -49,7 +50,8 @@ export default class DateTime {
   protected readonly restaurant = inject(RestaurantService);
   private readonly router = inject(Router);
 
-  protected readonly today = localDate();
+  private readonly timeZone = this.restaurant.timeZone;
+  protected readonly today = today(this.timeZone());
 
   protected readonly partySizes = computed(() => {
     const max = this.restaurant.settings.value()?.maxGuests ?? 0;
@@ -68,8 +70,11 @@ export default class DateTime {
       .filter((date) => date <= last)
       .map((date, i) => ({
         value: date,
-        moment: dayStart(date),
-        label: i === 0 ? 'Today' : formatDate(dayStart(date), 'EEE d', 'en-US'),
+        moment: dayStart(date, this.timeZone()),
+        label:
+          i === 0
+            ? 'Today'
+            : formatInZone(dayStart(date, this.timeZone()), 'EEE d', this.timeZone()),
       }));
   });
 
@@ -100,7 +105,7 @@ export default class DateTime {
       .filter((slot) => slot.freeTables > 0)
       .map((slot) => ({ ...slot, startsAt: toUtcIso(slot.startsAt) }));
     const isDinner = (slot: AvailabilitySlot) =>
-      new Date(slot.startsAt).getHours() >= DINNER_FROM_HOUR;
+      Number(hhmm(slot.startsAt, this.timeZone()).slice(0, 2)) >= DINNER_FROM_HOUR;
     return [
       { label: 'Lunch', slots: slots.filter((slot) => !isDinner(slot)) },
       { label: 'Dinner', slots: slots.filter(isDinner) },
@@ -110,9 +115,9 @@ export default class DateTime {
   protected readonly availabilityError = computed(() => errorMessage(this.availability.error()));
 
   protected readonly barText = computed(() => {
-    const date = formatDate(this.draft.day(), 'EEE, d MMM', 'en-US');
+    const date = formatInZone(this.draft.day(), 'EEE, d MMM', this.timeZone());
     const startsAt = this.draft.startsAt();
-    const time = startsAt ? ` · ${formatDate(startsAt, 'HH:mm', 'en-US')}` : '';
+    const time = startsAt ? ` · ${hhmm(startsAt, this.timeZone())}` : '';
     return `${date}${time} · ${plural(this.draft.guests(), 'guest')}`;
   });
 

@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -18,14 +17,23 @@ import type {
 } from '@core/api/api.types';
 import { firstProblemMessage, toProblemDetails } from '@core/http/problem-details';
 import { RestaurantService } from '@core/restaurant/restaurant.service';
-import { addDays, addMinutes, dayStart, hhmm, toUtcIso, localDate } from '@core/time/local-time';
+import {
+  addDays,
+  addMinutes,
+  dayStart,
+  hhmm,
+  toUtcIso,
+  today,
+  zonedDate,
+} from '@core/time/time-zone';
 import { canPickTable } from '@shared/floor-plan/floor-plan';
 import { PluralPipe } from '@shared/plural';
+import { RestaurantDatePipe } from '@core/time/restaurant-date';
 
 @Component({
   selector: 'app-edit-booking-form',
   imports: [
-    DatePipe,
+    RestaurantDatePipe,
     NgIcon,
     HlmAlertImports,
     HlmButton,
@@ -44,9 +52,10 @@ export class EditBookingForm {
   readonly booking = input.required<BookingResponse>();
   readonly done = output();
 
-  protected readonly today = localDate();
+  private readonly timeZone = this.restaurant.timeZone;
+  protected readonly today = today(this.timeZone());
   protected readonly bookedToday = computed(
-    () => localDate(this.booking().startsAt) === this.today,
+    () => zonedDate(this.booking().startsAt, this.timeZone()) === this.today,
   );
   protected readonly lastDate = computed(() => {
     const maxDays = this.restaurant.settings.value()?.maxDaysAhead;
@@ -57,8 +66,8 @@ export class EditBookingForm {
     return Array.from({ length: Math.max(max, this.booking().guests) }, (_, i) => i + 1);
   });
 
-  protected readonly date = linkedSignal(() => localDate(this.booking().startsAt));
-  protected readonly dateStart = computed(() => dayStart(this.date()));
+  protected readonly date = linkedSignal(() => zonedDate(this.booking().startsAt, this.timeZone()));
+  protected readonly dateStart = computed(() => dayStart(this.date(), this.timeZone()));
   protected readonly guests = linkedSignal(() => this.booking().guests);
 
   private readonly slots = httpResource<AvailabilitySlot[]>(() => ({
@@ -140,7 +149,8 @@ export class EditBookingForm {
     const table = this.freeTables().find((t) => t.tableId === tableId);
     return table ? `Table ${table.number} · ${table.seats} seats` : '';
   };
-  protected readonly timeLabel = (time: string | null): string => (time ? hhmm(time) : '');
+  protected readonly timeLabel = (time: string | null): string =>
+    time ? hhmm(time, this.timeZone()) : '';
 
   protected pickDate(value: string): void {
     if (value) this.date.set(value);

@@ -120,9 +120,62 @@
             <h2 id="hours-heading" class="font-serif text-xl leading-7 font-medium">
               Opening hours
             </h2>
-            <p class="text-sm text-muted-foreground">The same every day.</p>
+            <p class="text-sm text-muted-foreground">
+              The same every day, in the restaurant’s time zone.
+            </p>
           </div>
           <div class="grid grid-cols-2 gap-4">
+            <div class="col-span-2 flex flex-col gap-2">
+              <label hlmLabel for="settings-time-zone">Time zone</label>
+              <hlm-combobox
+                [value]="settingsForm.timeZoneId().value()"
+                (valueChange)="pickTimeZone($event)"
+                [(search)]="timeZoneSearch"
+                [filter]="matchAll"
+              >
+                <hlm-combobox-trigger
+                  buttonId="settings-time-zone"
+                  [class]="'h-10 w-full justify-between bg-card px-3 font-normal'"
+                  [forceInvalid]="settingsForm.timeZoneId().invalid()"
+                >
+                  <span class="truncate">{{ settingsForm.timeZoneId().value() }}</span>
+                </hlm-combobox-trigger>
+                <hlm-combobox-content *hlmComboboxPortal class="bg-card">
+                  <hlm-combobox-input
+                    placeholder="Search, for example Tbilisi"
+                    [showTrigger]="false"
+                    triggerAriaLabel="Time zones"
+                  >
+                    <ng-icon
+                      name="lucideSearch"
+                      class="order-first ml-2.5 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                  </hlm-combobox-input>
+                  <hlm-combobox-empty>No time zone found.</hlm-combobox-empty>
+                  <div hlmComboboxList>
+                    @for (zone of timeZoneResults().zones; track zone) {
+                      <hlm-combobox-item [value]="zone">{{ zone }}</hlm-combobox-item>
+                    }
+                  </div>
+                  @if (timeZoneResults().hidden > 0) {
+                    <hlm-combobox-status class="border-t text-xs">
+                      {{ timeZoneResults().hidden }} more, type to narrow the list
+                    </hlm-combobox-status>
+                  }
+                </hlm-combobox-content>
+              </hlm-combobox>
+              @if (settingsForm.timeZoneId().invalid()) {
+                <p class="text-xs leading-4 text-destructive">
+                  {{ settingsForm.timeZoneId().errors()[0].message }}
+                </p>
+              } @else {
+                <p class="text-xs leading-4 text-muted-foreground">
+                  Opening hours, days and every time on the website and in emails use this zone
+                </p>
+              }
+            </div>
+
             @for (t of timeFields(); track t.key) {
               @let field = settingsForm[t.key];
               <div class="flex flex-col gap-2">

@@ -2,7 +2,7 @@ import { httpResource } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import type { BookingResponse, TableResponse } from '@core/api/api.types';
 import { RestaurantService, formatDuration } from '@core/restaurant/restaurant.service';
-import { localDate } from '@core/time/local-time';
+import { zonedDate } from '@core/time/time-zone';
 import type { FloorPlanSpot } from '@shared/floor-plan/floor-plan';
 
 const MINUTE = 60_000;
@@ -18,12 +18,16 @@ export interface TableNow {
 export class RoomNow {
   private readonly restaurant = inject(RestaurantService);
 
+  readonly timeZone = this.restaurant.timeZone;
   readonly now = signal(Date.now());
   readonly minute = computed(() => this.now() - (this.now() % MINUTE));
-  private readonly today = computed(() => localDate(this.now()));
+  private readonly today = computed(() => zonedDate(this.now(), this.timeZone()));
 
   private readonly duration = computed(
     () => this.restaurant.settings.value()?.bookingDurationMinutes ?? null,
+  );
+  readonly earlySeatMinutes = computed(
+    () => this.restaurant.settings.value()?.earlySeatMinutes ?? null,
   );
   readonly heldUntil = computed(() => holdEnd(this.now(), this.duration()));
   readonly durationLong = computed(() => {
@@ -69,6 +73,18 @@ export class RoomNow {
     this.bookings.reload();
     this.tables.reload();
   }
+}
+
+export function canSeat(
+  booking: BookingResponse,
+  now: number,
+  earlySeatMinutes: number | null,
+): boolean {
+  if (earlySeatMinutes === null) return false;
+  return (
+    now >= Date.parse(booking.startsAt) - earlySeatMinutes * MINUTE &&
+    now < Date.parse(booking.endsAt)
+  );
 }
 
 export function holdEnd(now: number, durationMinutes: number | null): number | null {

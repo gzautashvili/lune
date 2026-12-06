@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, linkedSignal, signal } from '@angular/core';
 import type { BookingResponse, Occasion, TableAvailability } from '@core/api/api.types';
 import { RestaurantService } from '@core/restaurant/restaurant.service';
-import { addMinutes, dayStart, toUtcIso, localDate } from '@core/time/local-time';
+import { addMinutes, dayStart, toUtcIso, today, zonedDate } from '@core/time/time-zone';
 
 interface GuestDetails {
   guestName: string;
@@ -48,8 +48,8 @@ export class BookingDraft {
   private readonly restaurant = inject(RestaurantService);
 
   readonly guests = signal(2);
-  readonly date = signal(localDate());
-  readonly day = computed(() => dayStart(this.date()));
+  readonly date = signal(today(this.restaurant.timeZone()));
+  readonly day = computed(() => dayStart(this.date(), this.restaurant.timeZone()));
   readonly startsAt = linkedSignal<{ date: string; guests: number }, string | null>({
     source: () => ({ date: this.date(), guests: this.guests() }),
     computation: () => null,
@@ -86,7 +86,7 @@ export class BookingDraft {
   startChange(booking: BookingResponse, table: TableAvailability | null): void {
     this.original.set(booking);
     this.guests.set(booking.guests);
-    this.date.set(localDate(booking.startsAt));
+    this.date.set(zonedDate(booking.startsAt, this.restaurant.timeZone()));
     this.startsAt.set(toUtcIso(booking.startsAt));
     this.table.set(table);
     this.details.set(freshDetails(this.savedGuest()));
@@ -95,7 +95,7 @@ export class BookingDraft {
   reset(): void {
     this.original.set(null);
     this.guests.set(2);
-    this.date.set(localDate());
+    this.date.set(today(this.restaurant.timeZone()));
     this.startsAt.set(null);
     this.details.set(freshDetails(this.savedGuest()));
   }

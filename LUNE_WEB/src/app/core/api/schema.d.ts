@@ -475,7 +475,7 @@ export interface paths {
          * @description **Access:** Host or Manager, token required.
          *     **Rate limit:** 120 (read) requests per minute per user, or per IP without a token.
          *
-         *     Returns every booking that starts on the day (UTC), all statuses, ordered by time and table, with occasions and notes. Without date it returns today.
+         *     Returns every booking that starts on the day (in the restaurant's time zone), all statuses, ordered by time and table, with occasions and notes. Without date it returns today.
          */
         get: {
             parameters: {
@@ -1244,7 +1244,7 @@ export interface paths {
          * @description **Access:** Host or Manager, token required.
          *     **Rate limit:** 30 (write) requests per minute per user, or per IP without a token.
          *
-         *     Confirmed → Seated. Only on the day of the booking and before it ends. 404 not found, 409 wrong status or wrong day.
+         *     Confirmed → Seated. From 30 minutes before the booking starts until it ends. 404 not found, 409 wrong status, too early or already over.
          */
         post: {
             parameters: {
@@ -2559,7 +2559,7 @@ export interface paths {
          * @description **Access:** Public, no token needed.
          *     **Rate limit:** 120 (read) requests per minute per user, or per IP without a token.
          *
-         *     Returns the name, address, phone and email, the opening hours (the same every day, in UTC), and the booking rules: how long a booking lasts, the time step, how far ahead guests can book, the largest party and the change deadline.
+         *     Returns the name, address, phone and email, the time zone (an IANA id such as Asia/Tbilisi), the opening hours (the same every day, in the restaurant's time zone), and the booking rules: how long a booking lasts, the time step, how far ahead guests can book, the largest party, the change deadline, the review window and how many minutes early guests can be seated.
          */
         get: {
             parameters: {
@@ -2620,7 +2620,7 @@ export interface paths {
          * @description **Access:** Manager only, token required.
          *     **Rate limit:** 30 (write) requests per minute per user, or per IP without a token.
          *
-         *     Replaces all settings at once, including the opening hours. New rules apply only to new bookings and changes; existing bookings keep their times. BookingIntervalMinutes is 15, 30 or 60, and BookingDurationMinutes (60-240) must be a multiple of it, and OpensAt must fall on it (for example 12:00 or 12:30). ClosesAt must be after OpensAt with room for at least one booking; the last booking starts at ClosesAt minus the duration.
+         *     Replaces all settings at once, including the time zone and the opening hours. TimeZoneId must be an IANA time zone such as Asia/Tbilisi; OpensAt and ClosesAt are in that time zone. New rules apply only to new bookings and changes; existing bookings keep their times. BookingIntervalMinutes is 15, 30 or 60, and BookingDurationMinutes (60-240) must be a multiple of it, and OpensAt must fall on it (for example 12:00 or 12:30). ClosesAt must be after OpensAt with room for at least one booking; the last booking starts at ClosesAt minus the duration.
          */
         put: {
             parameters: {
@@ -3421,6 +3421,7 @@ export interface components {
             address: string;
             phone: string;
             email: string;
+            timeZoneId: string;
             /** Format: time */
             opensAt: string;
             /** Format: time */
@@ -3439,6 +3440,8 @@ export interface components {
             changeDeadlineHours: number;
             /** Format: int32 */
             reviewWindowDays: number;
+            /** Format: int32 */
+            earlySeatMinutes: number;
         };
         StaffResponse: {
             /** Format: uuid */
@@ -3502,6 +3505,7 @@ export interface components {
             address: string;
             phone: string;
             email: string;
+            timeZoneId: string;
             /** Format: time */
             opensAt: string;
             /** Format: time */

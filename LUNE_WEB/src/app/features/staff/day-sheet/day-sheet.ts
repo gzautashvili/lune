@@ -1,4 +1,4 @@
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -34,14 +34,15 @@ import { firstValueFrom } from 'rxjs';
 import type { BookingResponse, BookingStatus, TableResponse } from '@core/api/api.types';
 import { problemMessage, toProblemDetails } from '@core/http/problem-details';
 import { RestaurantService } from '@core/restaurant/restaurant.service';
-import { addDays, dayStart, localDate } from '@core/time/local-time';
+import { addDays, dayStart, zonedDate } from '@core/time/time-zone';
 import { ERROR_TOAST } from '@core/toast/error-toast';
 import { DatePicker } from '@shared/date-picker/date-picker';
 import { EmptyState } from '@shared/empty-state/empty-state';
 import { PluralPipe, plural } from '@shared/plural';
 import { StatusBadge } from '@shared/status-badge/status-badge';
 import { EditBookingForm } from '../edit-booking/edit-booking-form';
-import { holdEnd, tableNow } from '../room-now';
+import { canSeat, holdEnd, tableNow } from '../room-now';
+import { RestaurantDatePipe } from '@core/time/restaurant-date';
 
 type StatusFilter = 'All' | BookingStatus;
 type BookingAction = 'seat' | 'complete' | 'no-show' | 'cancel';
@@ -99,7 +100,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 @Component({
   selector: 'app-day-sheet',
   imports: [
-    DatePipe,
+    RestaurantDatePipe,
     NgTemplateOutlet,
     RouterLink,
     NgIcon,
@@ -148,16 +149,16 @@ export default class DaySheet {
 
   protected readonly filters = FILTERS;
   protected readonly now = signal(Date.now());
-  protected readonly today = computed(() => localDate(this.now()));
+  protected readonly today = computed(() => zonedDate(this.now(), this.restaurant.timeZone()));
   protected readonly day = computed(() => {
     const date = this.date();
     return date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : this.today();
   });
   protected readonly isToday = computed(() => this.day() === this.today());
-  protected readonly dayStart = computed(() => dayStart(this.day()));
+  protected readonly dayStart = computed(() => dayStart(this.day(), this.restaurant.timeZone()));
   protected readonly dayBadge = computed(() => {
     const days = Math.round(
-      (Date.parse(this.dayStart()) - Date.parse(dayStart(this.today()))) / DAY_MS,
+      (Date.parse(`${this.day()}T00:00:00Z`) - Date.parse(`${this.today()}T00:00:00Z`)) / DAY_MS,
     );
     if (days === 0) return 'Today';
     if (days === 1) return 'Tomorrow';
@@ -314,9 +315,12 @@ export default class DaySheet {
   protected rowActions(b: BookingResponse): RowAction[] {
     if (b.status === 'Seated') return [ROW_ACTIONS.complete];
     if (b.status !== 'Confirmed' || !this.isToday()) return [];
-    return Date.parse(b.startsAt) <= this.now()
-      ? [ROW_ACTIONS.seat, ROW_ACTIONS.noShow]
-      : [ROW_ACTIONS.seat];
+    const now = this.now();
+    const earlySeatMinutes = this.restaurant.settings.value()?.earlySeatMinutes ?? null;
+    return [
+      ...(canSeat(b, now, earlySeatMinutes) ? [ROW_ACTIONS.seat] : []),
+      ...(Date.parse(b.startsAt) <= now ? [ROW_ACTIONS.noShow] : []),
+    ];
   }
 
   protected async confirmCancel(close: () => void): Promise<void> {

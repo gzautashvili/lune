@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, signal } from '@angular/core';
-import { NgTemplateOutlet, formatDate } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormField, email, form, maxLength, required, submit } from '@angular/forms/signals';
 import { Router, RouterLink } from '@angular/router';
 import type { BookingCreatedResponse, CreateBookingRequest, Occasion } from '@core/api/api.types';
@@ -33,6 +33,8 @@ import { BookingDraft } from '../booking-draft';
 import { BookingBar } from '../booking-bar';
 import { BookingHeader } from '../booking-header';
 import { BookingSummary } from '../booking-summary';
+import { RestaurantService } from '@core/restaurant/restaurant.service';
+import { formatInZone } from '@core/time/time-zone';
 
 const OCCASIONS: Occasion[] = ['None', 'Birthday', 'Anniversary', 'Business'];
 const NOTE_MAX = 500;
@@ -71,6 +73,7 @@ export default class Details {
   protected readonly draft = inject(BookingDraft);
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly restaurant = inject(RestaurantService);
 
   protected readonly occasions = OCCASIONS;
   protected readonly noteMax = NOTE_MAX;
@@ -94,7 +97,7 @@ export default class Details {
     const table = this.draft.table();
     if (!startsAt || !table) return '';
     return [
-      formatDate(startsAt, 'EEE, d MMM · HH:mm', 'en-US'),
+      formatInZone(startsAt, 'EEE, d MMM · HH:mm', this.restaurant.timeZone()),
       plural(this.draft.guests(), 'guest'),
       `Table ${table.number}`,
     ].join(' · ');

@@ -1,4 +1,3 @@
-import { DatePipe, formatDate } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { RestaurantService, formatDuration } from '@core/restaurant/restaurant.service';
 import { NgIcon, provideIcons } from '@ng-icons/core';
@@ -6,10 +5,12 @@ import { lucideArmchair, lucideCalendar, lucideClock, lucideUsers } from '@ng-ic
 import { HlmCard } from '@spartan-ng/helm/card';
 import { HlmSeparator } from '@spartan-ng/helm/separator';
 import { BookingDraft } from './booking-draft';
+import { RestaurantDatePipe } from '@core/time/restaurant-date';
+import { formatInZone, hhmm } from '@core/time/time-zone';
 
 @Component({
   selector: 'app-booking-summary',
-  imports: [DatePipe, NgIcon, HlmCard, HlmSeparator],
+  imports: [RestaurantDatePipe, NgIcon, HlmCard, HlmSeparator],
   providers: [provideIcons({ lucideCalendar, lucideClock, lucideUsers, lucideArmchair })],
   host: { class: 'block' },
   template: `
@@ -23,7 +24,7 @@ import { BookingDraft } from './booking-draft';
           <ng-icon name="lucideCalendar" size="16" aria-hidden="true" />
           <dt class="flex-1 text-muted-foreground">Date</dt>
           <dd class="font-medium">
-            {{ draft.day() | date: 'EEE, d MMM' }}
+            {{ draft.day() | restaurantDate: 'EEE, d MMM' }}
             @if (was().date; as date) {
               <span class="ms-1">(was {{ date }})</span>
             }
@@ -34,7 +35,8 @@ import { BookingDraft } from './booking-draft';
           <dt class="flex-1 text-muted-foreground">Time</dt>
           @if (draft.startsAt(); as startsAt) {
             <dd class="font-medium">
-              {{ startsAt | date: 'HH:mm' }} – {{ draft.endsAt() | date: 'HH:mm' }}
+              {{ startsAt | restaurantDate: 'HH:mm' }} –
+              {{ draft.endsAt() | restaurantDate: 'HH:mm' }}
               @if (was().time; as time) {
                 <span class="ms-1">(was {{ time }})</span>
               }
@@ -91,7 +93,8 @@ export class BookingSummary {
     const startsAt = this.draft.startsAt();
     const none = { date: '', time: '', guests: '' };
     if (!original) return none;
-    const format = (moment: string, pattern: string) => formatDate(moment, pattern, 'en-US');
+    const format = (moment: string, pattern: string) =>
+      formatInZone(moment, pattern, this.restaurant.timeZone());
     const date = format(original.startsAt, 'EEE, d MMM');
     const time = format(original.startsAt, 'HH:mm');
     return {
@@ -108,7 +111,7 @@ export class BookingSummary {
     const startsAt = this.draft.startsAt();
     const moved = startsAt !== null && this.draft.changed();
     if (table && startsAt && moved && table.tableId === original.tableId) {
-      const time = formatDate(startsAt, 'HH:mm', 'en-US');
+      const time = hhmm(startsAt, this.restaurant.timeZone());
       return `Table ${table.number} is still free at ${time}, so you keep it. Nothing changes until you save.`;
     }
     return `Nothing changes until you save. Your code stays ${original.code}.`;

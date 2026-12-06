@@ -1,4 +1,4 @@
-import { DatePipe, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -32,11 +32,12 @@ import { BookingDraft } from '../booking-draft';
 import { BookingBar } from '../booking-bar';
 import { BookingHeader } from '../booking-header';
 import { BookingSummary } from '../booking-summary';
+import { RestaurantDatePipe } from '@core/time/restaurant-date';
 
 @Component({
   selector: 'app-table',
   imports: [
-    DatePipe,
+    RestaurantDatePipe,
     NgTemplateOutlet,
     RouterLink,
     NgIcon,

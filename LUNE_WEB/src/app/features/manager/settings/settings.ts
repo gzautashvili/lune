@@ -22,11 +22,13 @@ import {
   lucideMail,
   lucideMapPin,
   lucidePencil,
+  lucideSearch,
   lucideUsers,
 } from '@ng-icons/lucide';
 import { toast } from '@spartan-ng/brain/sonner';
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
 import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmComboboxImports } from '@spartan-ng/helm/combobox';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmLabel } from '@spartan-ng/helm/label';
 import { HlmSelectImports } from '@spartan-ng/helm/select';
@@ -38,13 +40,14 @@ import { serverErrors, toProblemDetails } from '@core/http/problem-details';
 import { FieldError } from '@shared/field-error/field-error';
 import { plural } from '@shared/plural';
 import { RestaurantService, formatDuration } from '@core/restaurant/restaurant.service';
-import { localTimeToUtc, utcTimeToLocal } from '@core/time/local-time';
+import { DEFAULT_TIME_ZONE, timeZones } from '@core/time/time-zone';
 
 interface SettingsModel {
   name: string;
   address: string;
   phone: string;
   email: string;
+  timeZoneId: string;
   opensAt: string;
   closesAt: string;
   bookingDurationMinutes: number;
@@ -68,11 +71,14 @@ const POLICY_FIELDS: { key: NumberKey; label: string; min: number; max: number }
   { key: 'changeDeadlineHours', label: 'Change deadline (hours)', min: 0, max: 72 },
 ];
 
+const TIME_ZONE_LIMIT = 50;
+
 const EMPTY: SettingsModel = {
   name: '',
   address: '',
   phone: '',
   email: '',
+  timeZoneId: DEFAULT_TIME_ZONE,
   opensAt: '12:00',
   closesAt: '23:00',
   bookingDurationMinutes: 120,
@@ -93,6 +99,7 @@ const EMPTY: SettingsModel = {
     NgIcon,
     HlmAlertImports,
     HlmButton,
+    HlmComboboxImports,
     HlmInput,
     HlmLabel,
     HlmSelectImports,
@@ -107,6 +114,7 @@ const EMPTY: SettingsModel = {
       lucideMail,
       lucideMapPin,
       lucidePencil,
+      lucideSearch,
       lucideUsers,
     }),
   ],
@@ -133,6 +141,7 @@ export default class Settings {
       required(path.phone, { message: 'Enter a phone number.' });
       validPhone(path.phone);
       required(path.email, { message: 'Enter an email.' });
+      required(path.timeZoneId, { message: 'Choose a time zone.' });
       email(path.email, { message: 'Enter a valid email.' });
       maxLength(path.email, 256, { message: 'Use at most 256 characters.' });
       for (const field of POLICY_FIELDS) {
@@ -145,6 +154,23 @@ export default class Settings {
   );
 
   protected readonly problem = signal<string | null>(null);
+
+  private readonly allTimeZones = timeZones();
+
+  protected readonly timeZoneSearch = signal('');
+  protected readonly matchAll = (): boolean => true;
+  protected readonly timeZoneResults = computed(() => {
+    const current = this.model().timeZoneId;
+    const query = this.timeZoneSearch().trim().toLowerCase().replace(/\s+/g, '_');
+    const others = this.allTimeZones.filter((zone) => zone !== current);
+    const matches = query
+      ? [current, ...others].filter((zone) => zone.toLowerCase().includes(query))
+      : [current, ...others];
+    return {
+      zones: matches.slice(0, TIME_ZONE_LIMIT),
+      hidden: Math.max(0, matches.length - TIME_ZONE_LIMIT),
+    };
+  });
 
   protected readonly times = computed(() => {
     const step = [15, 30, 60].includes(this.model().bookingIntervalMinutes)
@@ -211,6 +237,12 @@ export default class Settings {
       !this.settingsForm().submitting(),
   );
 
+  protected pickTimeZone(value: string | null | undefined): void {
+    if (!value) return;
+    this.settingsForm.timeZoneId().value.set(value);
+    this.settingsForm.timeZoneId().markAsDirty();
+  }
+
   protected pickTime(key: 'opensAt' | 'closesAt', value: string | null | undefined): void {
     if (!value) return;
     this.settingsForm[key]().value.set(value);
@@ -226,8 +258,8 @@ export default class Settings {
       address: m.address.trim(),
       phone: m.phone.trim(),
       email: m.email.trim(),
-      opensAt: `${localTimeToUtc(m.opensAt)}:00`,
-      closesAt: `${localTimeToUtc(m.closesAt)}:00`,
+      opensAt: `${m.opensAt}:00`,
+      closesAt: `${m.closesAt}:00`,
     };
     try {
       await firstValueFrom(this.http.put('/api/manager/settings', request));
@@ -249,8 +281,9 @@ function toModel(s: SettingsResponse): SettingsModel {
     address: s.address,
     phone: s.phone,
     email: s.email,
-    opensAt: utcTimeToLocal(s.opensAt),
-    closesAt: utcTimeToLocal(s.closesAt),
+    timeZoneId: s.timeZoneId,
+    opensAt: s.opensAt.slice(0, 5),
+    closesAt: s.closesAt.slice(0, 5),
     bookingDurationMinutes: s.bookingDurationMinutes,
     bookingIntervalMinutes: s.bookingIntervalMinutes,
     minMinutesAhead: s.minMinutesAhead,

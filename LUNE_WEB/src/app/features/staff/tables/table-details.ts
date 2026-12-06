@@ -17,11 +17,11 @@ import { HlmSeparator } from '@spartan-ng/helm/separator';
 import { firstValueFrom } from 'rxjs';
 import type { BookingResponse } from '@core/api/api.types';
 import { problemMessage, toProblemDetails } from '@core/http/problem-details';
-import { hhmm } from '@core/time/local-time';
+import { hhmm } from '@core/time/time-zone';
 import { formatPhone } from '@shared/phone-input/format-phone';
 import { PluralPipe } from '@shared/plural';
 import { EditBookingForm } from '../edit-booking/edit-booking-form';
-import { RoomNow, type TableNow, minutesLabel } from '../room-now';
+import { RoomNow, type TableNow, canSeat, minutesLabel } from '../room-now';
 import { ERROR_TOAST } from '@core/toast/error-toast';
 
 type Action = 'seat' | 'complete' | 'no-show';
@@ -94,19 +94,19 @@ export class TableDetails {
         const end = Date.parse(booking!.endsAt);
         const left =
           end > now ? `in ${minutesLabel(end - now)}` : `${minutesLabel(now - end)} over`;
-        return `Seated at ${hhmm(booking!.startsAt)} · ends ${hhmm(booking!.endsAt)} (${left})`;
+        return `Seated at ${this.time(booking!.startsAt)} · ends ${this.time(booking!.endsAt)} (${left})`;
       }
       case 'booked': {
         const start = Date.parse(booking!.startsAt);
         const when =
           start > now ? `in ${minutesLabel(start - now)}` : `${minutesLabel(now - start)} late`;
-        return `Booked for ${hhmm(booking!.startsAt)} (${when}) · ends ${hhmm(booking!.endsAt)}`;
+        return `Booked for ${this.time(booking!.startsAt)} (${when}) · ends ${this.time(booking!.endsAt)}`;
       }
       default: {
         const next = row.next;
         if (!next) return 'Free for the rest of the day';
         const start = Date.parse(next.startsAt);
-        return `Free until ${hhmm(next.startsAt)} (in ${minutesLabel(start - now)})`;
+        return `Free until ${this.time(next.startsAt)} (in ${minutesLabel(start - now)})`;
       }
     }
   });
@@ -124,12 +124,25 @@ export class TableDetails {
     ];
   });
 
+  protected readonly seatable = computed(() => {
+    const b = this.booking();
+    return !!b && canSeat(b, this.room.now(), this.room.earlySeatMinutes());
+  });
+
+  protected readonly seatFrom = computed(() => {
+    const b = this.booking();
+    const minutes = this.room.earlySeatMinutes();
+    return b && minutes !== null
+      ? this.time(new Date(Date.parse(b.startsAt) - minutes * 60_000).toISOString())
+      : null;
+  });
+
   protected readonly started = computed(() => {
     const b = this.booking();
     return !!b && Date.parse(b.startsAt) <= this.room.now();
   });
 
-  protected readonly hhmm = hhmm;
+  protected readonly time = (moment: string): string => hhmm(moment, this.room.timeZone());
 
   protected async run(b: BookingResponse, action: Action): Promise<void> {
     this.pending.set(true);

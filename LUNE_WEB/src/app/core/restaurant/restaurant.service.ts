@@ -1,18 +1,18 @@
 import { httpResource } from '@angular/common/http';
 import { Service, computed } from '@angular/core';
 import type { SettingsResponse } from '@core/api/api.types';
-import { utcTimeToLocal } from '@core/time/local-time';
+import { DEFAULT_TIME_ZONE } from '@core/time/time-zone';
 import { plural } from '@shared/plural';
 
 @Service()
 export class RestaurantService {
   readonly settings = httpResource<SettingsResponse>(() => '/api/restaurant');
 
+  readonly timeZone = computed(() => this.settings.value()?.timeZoneId ?? DEFAULT_TIME_ZONE);
+
   readonly openingHours = computed(() => {
     const settings = this.settings.value();
-    return settings
-      ? `${utcTimeToLocal(settings.opensAt)} – ${utcTimeToLocal(settings.closesAt)}`
-      : null;
+    return settings ? `${hhmm(settings.opensAt)} – ${hhmm(settings.closesAt)}` : null;
   });
 
   readonly addressLines = computed(() => {
@@ -30,6 +30,10 @@ export class RestaurantService {
     const phone = this.settings.value()?.phone;
     return phone ? formatGeorgianPhone(phone) : null;
   });
+}
+
+function hhmm(time: string): string {
+  return time.slice(0, 5);
 }
 
 export function formatDuration(minutes: number): string {

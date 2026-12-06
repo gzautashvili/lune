@@ -15,7 +15,6 @@ import { HlmCalendar } from '@spartan-ng/helm/calendar';
 import { HlmPopoverImports } from '@spartan-ng/helm/popover';
 import { HlmSheetImports } from '@spartan-ng/helm/sheet';
 import { injectMediaQuery } from '@core/layout/media-query';
-import { dayStart, localDate } from '@core/time/local-time';
 
 @Component({
   selector: 'app-date-picker',
@@ -147,14 +146,14 @@ export class DatePicker {
   }
 
   protected fromDate(date: Date | undefined): string | null {
-    return date ? localDate(date) : null;
+    return date ? date.toISOString().slice(0, 10) : null;
   }
 }
 
 function toDate(day: string | null): Date | undefined {
-  return day ? new Date(dayStart(day)) : undefined;
+  return day ? new Date(`${day}T00:00:00Z`) : undefined;
 }
 
 function formatDay(day: string | null): string {
-  return day ? formatDate(dayStart(day), 'EEE, d MMM', 'en-US') : '';
+  return day ? formatDate(`${day}T00:00:00Z`, 'EEE, d MMM', 'en-US', 'UTC') : '';
 }

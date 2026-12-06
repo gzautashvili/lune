@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, linkedSignal, signal } from '@angular/core';
 import type { ReviewPage, ReviewSummaryResponse } from '@core/api/api.types';
@@ -16,6 +16,7 @@ import { HlmToggleGroupImports } from '@spartan-ng/helm/toggle-group';
 import { EmptyState } from '@shared/empty-state/empty-state';
 import { PluralPipe } from '@shared/plural';
 import { Stars } from '@shared/stars/stars';
+import { RestaurantDatePipe } from '@core/time/restaurant-date';
 
 const PAGE_SIZE = 20;
 const RATINGS = [5, 4, 3, 2, 1];
@@ -23,7 +24,7 @@ const RATINGS = [5, 4, 3, 2, 1];
 @Component({
   selector: 'app-manager-reviews',
   imports: [
-    DatePipe,
+    RestaurantDatePipe,
     DecimalPipe,
     NgIcon,
     HlmAlertImports,

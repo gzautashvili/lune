@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, computed, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -15,10 +14,11 @@ import {
 import { HlmAlertImports } from '@spartan-ng/helm/alert';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { PluralPipe } from '@shared/plural';
+import { RestaurantDatePipe } from '@core/time/restaurant-date';
 
 @Component({
   selector: 'app-confirmed',
-  imports: [DatePipe, RouterLink, NgIcon, HlmAlertImports, HlmButton, PluralPipe],
+  imports: [RestaurantDatePipe, RouterLink, NgIcon, HlmAlertImports, HlmButton, PluralPipe],
   providers: [
     provideIcons({ lucideArrowRight, lucideCheck, lucideCircleCheck, lucideCopy, lucideInfo }),
   ],

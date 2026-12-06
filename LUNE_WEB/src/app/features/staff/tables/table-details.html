@@ -34,7 +34,7 @@
         </h3>
         <p class="text-sm font-medium">
           @if (row.next; as next) {
-            {{ hhmm(next.startsAt) }} · {{ next.guestName }} · {{ next.guests | plural: 'guest' }}
+            {{ time(next.startsAt) }} · {{ next.guestName }} · {{ next.guests | plural: 'guest' }}
           } @else {
             Nothing else booked today
           }
@@ -57,17 +57,21 @@
             Complete visit
           </button>
         } @else {
-          <button
-            hlmBtn
-            size="lg"
-            type="button"
-            class="w-full"
-            [disabled]="pending()"
-            (click)="run(b, 'seat')"
-          >
-            <ng-icon name="lucideArmchair" aria-hidden="true" />
-            Seat guests
-          </button>
+          @if (seatable()) {
+            <button
+              hlmBtn
+              size="lg"
+              type="button"
+              class="w-full"
+              [disabled]="pending()"
+              (click)="run(b, 'seat')"
+            >
+              <ng-icon name="lucideArmchair" aria-hidden="true" />
+              Seat guests
+            </button>
+          } @else if (seatFrom(); as from) {
+            <p class="text-sm text-muted-foreground">Guests can be seated from {{ from }}.</p>
+          }
           @if (started()) {
             <button
               hlmBtn

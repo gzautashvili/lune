@@ -7,7 +7,7 @@ import { HlmToaster } from '@spartan-ng/helm/sonner';
   imports: [RouterOutlet, HlmToaster],
   template: `
     <router-outlet />
-    <hlm-toaster position="bottom-right" [toastOptions]="toastOptions" />
+    <hlm-toaster position="top-center" [toastOptions]="toastOptions" />
   `,
 })
 export class App {

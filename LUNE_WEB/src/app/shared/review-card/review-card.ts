@@ -1,12 +1,12 @@
-import { DatePipe } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 import type { ReviewResponse } from '@core/api/api.types';
 import { HlmCard } from '@spartan-ng/helm/card';
 import { Stars } from '@shared/stars/stars';
+import { RestaurantDatePipe } from '@core/time/restaurant-date';
 
 @Component({
   selector: 'app-review-card',
-  imports: [DatePipe, HlmCard, Stars],
+  imports: [RestaurantDatePipe, HlmCard, Stars],
   host: { class: 'block' },
   template: `
     <figure hlmCard class="h-full gap-3 p-6">
@@ -21,7 +21,7 @@ import { Stars } from '@shared/stars/stars';
         <span class="text-muted-foreground">
           ·
           <time [attr.datetime]="review().visitedAt">{{
-            review().visitedAt | date: 'd MMM y'
+            review().visitedAt | restaurantDate: 'd MMM y'
           }}</time>
         </span>
       </figcaption>

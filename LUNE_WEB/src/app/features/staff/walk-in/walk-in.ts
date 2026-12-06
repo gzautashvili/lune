@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { FormField, form, maxLength, required, submit } from '@angular/forms/signals';
@@ -29,13 +28,14 @@ import {
   toProblemDetails,
 } from '@core/http/problem-details';
 import { RestaurantService } from '@core/restaurant/restaurant.service';
-import { hhmm } from '@core/time/local-time';
+import { hhmm } from '@core/time/time-zone';
 import { FieldError } from '@shared/field-error/field-error';
 import type { FloorPlanSpot } from '@shared/floor-plan/floor-plan';
 import { PluralPipe } from '@shared/plural';
 import { RoomLegend } from '../room-legend';
 import { RoomNow, spotBase } from '../room-now';
 import { RoomPanel } from '../room-panel';
+import { RestaurantDatePipe } from '@core/time/restaurant-date';
 
 const NOTE_MAX = 500;
 const DEFAULT_GUESTS = 2;
@@ -45,7 +45,7 @@ const EMPTY_DETAILS = { guestName: '', guestPhone: '', note: '' };
   selector: 'app-walk-in',
   imports: [
     PhoneInput,
-    DatePipe,
+    RestaurantDatePipe,
     FormField,
     NgIcon,
     HlmAlertImports,
@@ -99,7 +99,10 @@ export default class WalkIn {
           look: 'seated',
           state: 'seated now',
           pickable: false,
-          tag: { text: `Seated · till ${hhmm(seated.endsAt)}`, tone: 'seated' },
+          tag: {
+            text: `Seated · till ${hhmm(seated.endsAt, this.restaurant.timeZone())}`,
+            tone: 'seated',
+          },
         };
       }
       if (upcoming) {
@@ -108,7 +111,10 @@ export default class WalkIn {
           look: 'upcoming',
           state: 'busy',
           pickable: false,
-          tag: { text: `Booked ${hhmm(upcoming.startsAt)}`, tone: 'upcoming' },
+          tag: {
+            text: `Booked ${hhmm(upcoming.startsAt, this.restaurant.timeZone())}`,
+            tone: 'upcoming',
+          },
         };
       }
       if (table.seats < guests) {
